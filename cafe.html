@@ -230,6 +230,45 @@
         .psy-ch summary em{display:none;}
         .psy-domains{grid-template-columns:1fr;}
     }
+
+    /* 角落里的发现 */
+    .corpse-overlay{
+        position:fixed;inset:0;z-index:60;display:grid;place-items:end center;
+        padding:0 18px 8vh;opacity:0;pointer-events:none;transition:opacity .3s ease;
+        background:radial-gradient(ellipse at 50% 42%,rgba(60,6,6,.4),rgba(3,1,1,.92));
+    }
+    .corpse-overlay.open{opacity:1;pointer-events:auto;}
+    .corpse-box{
+        position:relative;width:min(780px,100%);padding:22px 26px 18px;
+        border:1px solid rgba(196,72,72,.55);border-radius:14px;
+        background:linear-gradient(180deg,#170c0c,#080404);
+        box-shadow:0 0 46px rgba(120,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.04);
+        cursor:pointer;
+    }
+    .corpse-kicker{font-family:"Courier New",monospace;font-size:.62rem;letter-spacing:.22em;color:#c85656;margin-bottom:10px;}
+    .corpse-text{font-size:1.12rem;line-height:1.9;color:#efe2da;min-height:66px;}
+    .corpse-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;}
+    .corpse-choice{
+        padding:9px 16px;border-radius:8px;border:1px solid rgba(196,72,72,.5);
+        background:rgba(120,20,20,.16);color:#f0ded6;cursor:pointer;font-size:.95rem;
+        font-family:inherit;transition:all .18s ease;
+    }
+    .corpse-choice:hover{background:rgba(160,30,30,.3);border-color:#d06060;box-shadow:0 0 16px rgba(180,40,40,.45);}
+    .corpse-foot{display:flex;justify-content:flex-end;margin-top:12px;}
+    .corpse-next{
+        padding:8px 16px;border-radius:6px;border:1px solid rgba(241,223,191,.4);
+        background:rgba(255,255,255,.05);color:#e6cfc6;cursor:pointer;
+        font-family:"Courier New",monospace;font-size:.68rem;letter-spacing:.1em;
+    }
+    .corpse-next:hover{color:#fff;border-color:#d06060;box-shadow:0 0 16px rgba(180,40,40,.4);}
+    .corpse-overlay.shock .corpse-box{animation:corpseShake .3s steps(2) 2;}
+    @keyframes corpseShake{
+        0%{transform:translate(0,0);}
+        25%{transform:translate(-2px,1px);}
+        50%{transform:translate(2px,-1px);}
+        75%{transform:translate(-1px,-1px);}
+        100%{transform:translate(0,0);}
+    }
 </style>
 </head>
 <body>
@@ -271,8 +310,17 @@
     </section>
 </div>
 
+<div class="corpse-overlay" id="corpsePanel" aria-hidden="true">
+    <section class="corpse-box" id="corpseBox" role="dialog" aria-modal="true" aria-label="咖啡厅角落">
+        <p class="corpse-kicker">CAFÉ SOLAIRE · 角落</p>
+        <p class="corpse-text" id="corpseText"></p>
+        <div class="corpse-choices" id="corpseChoices"></div>
+        <div class="corpse-foot"><button class="corpse-next" id="corpseNext" type="button">继续 ▸</button></div>
+    </section>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cafe3d.js?v=2"></script>
+<script src="cafe3d.js?v=7"></script>
 <script>
 (function(){
     'use strict';
@@ -457,6 +505,183 @@
     document.addEventListener('keydown', function(e){
         if(e.key === 'Escape' && panel.classList.contains('open')){
             closePanel();
+            e.stopPropagation();
+        }
+    }, true);
+})();
+</script>
+<script>
+(function(){
+    'use strict';
+    var panel = document.getElementById('corpsePanel');
+    var box = document.getElementById('corpseBox');
+    var textEl = document.getElementById('corpseText');
+    var choicesEl = document.getElementById('corpseChoices');
+    var nextBtn = document.getElementById('corpseNext');
+    if(!panel) return;
+
+    var FOUND_KEY = 'else_corpse_found_v1';
+    var lines = ['？？？你还好吗', '！！！！！', '这个人已经死了'];
+    var idx = 0;
+    var phase = 'lines';
+    var found = false;
+    try { found = localStorage.getItem(FOUND_KEY) === '1'; } catch(err){}
+
+    var ac = null;
+    function audio(){
+        if(!ac){
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if(!AC) return null;
+            ac = new AC();
+        }
+        if(ac.state === 'suspended') ac.resume();
+        return ac;
+    }
+    function stinger(){
+        var a = audio();
+        if(!a) return;
+        var t = a.currentTime;
+        var gain = a.createGain();
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+        gain.connect(a.destination);
+        var lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 650;
+        lp.connect(gain);
+        [110, 103.5, 55].forEach(function(f, i){
+            var o = a.createOscillator();
+            o.type = i === 2 ? 'sine' : 'sawtooth';
+            o.frequency.setValueAtTime(f, t);
+            o.frequency.exponentialRampToValueAtTime(Math.max(30, f * 0.45), t + 1.2);
+            o.connect(lp);
+            o.start(t);
+            o.stop(t + 1.55);
+        });
+        var len = Math.floor(a.sampleRate * 0.7);
+        var buf = a.createBuffer(1, len, a.sampleRate);
+        var data = buf.getChannelData(0);
+        for(var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        var src = a.createBufferSource();
+        src.buffer = buf;
+        var bp = a.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 280;
+        var ng = a.createGain();
+        ng.gain.value = 0.05;
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(gain);
+        src.start(t);
+    }
+    function tick(){
+        var a = audio();
+        if(!a) return;
+        var t = a.currentTime;
+        var o = a.createOscillator();
+        o.type = 'square';
+        o.frequency.setValueAtTime(96, t);
+        o.frequency.exponentialRampToValueAtTime(70, t + 0.18);
+        var g = a.createGain();
+        g.gain.setValueAtTime(0.05, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.connect(g);
+        g.connect(a.destination);
+        o.start(t);
+        o.stop(t + 0.22);
+    }
+
+    function setText(t){
+        textEl.textContent = t;
+        choicesEl.innerHTML = '';
+        nextBtn.style.display = '';
+    }
+    function showChoices(){
+        phase = 'choices';
+        setText('这个人已经死了。');
+        nextBtn.style.display = 'none';
+        [
+            ['报告给周围的其他人', report],
+            ['回去告诉大肥鱼', tellFish]
+        ].forEach(function(item){
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'corpse-choice';
+            b.textContent = item[0];
+            b.addEventListener('click', function(e){
+                e.stopPropagation();
+                item[1]();
+            });
+            choicesEl.appendChild(b);
+        });
+    }
+    function report(){
+        phase = 'alone';
+        setText('周围没有任何人。');
+        tick();
+    }
+    function tellFish(){
+        try {
+            localStorage.setItem(FOUND_KEY, '1');
+            localStorage.setItem('else_arcade_story_v1', 'corpse');
+        } catch(err){}
+        textEl.textContent = '……得回去告诉大肥鱼。';
+        choicesEl.innerHTML = '';
+        nextBtn.style.display = 'none';
+        tick();
+        setTimeout(function(){ window.location.href = 'scene.html'; }, 320);
+    }
+    function openCorpse(){
+        panel.classList.add('open');
+        panel.setAttribute('aria-hidden', 'false');
+        panel.classList.add('shock');
+        setTimeout(function(){ panel.classList.remove('shock'); }, 700);
+        stinger();
+        if(found){
+            var unlocked = false;
+            try { unlocked = localStorage.getItem('else_build_unlocked_v1') === '1'; } catch(err){}
+            if(unlocked){
+                phase = 'dead';
+                setText('（他已经不动了。）');
+                nextBtn.textContent = '关闭 ×';
+            } else {
+                showChoices();
+                textEl.textContent = '（他已经不动了。）';
+            }
+        } else {
+            phase = 'lines';
+            idx = 0;
+            setText(lines[0]);
+            nextBtn.textContent = '继续 ▸';
+        }
+    }
+    function closeCorpse(){
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+    }
+    function advance(){
+        if(phase === 'dead'){ closeCorpse(); return; }
+        if(phase === 'choices') return;
+        if(phase === 'alone'){ showChoices(); return; }
+        tick();
+        if(idx < lines.length - 1){
+            idx++;
+            setText(lines[idx]);
+        } else {
+            showChoices();
+        }
+    }
+
+    document.addEventListener('cafe:corpse', openCorpse);
+    box.addEventListener('click', function(e){
+        e.stopPropagation();
+        advance();
+    });
+    document.addEventListener('keydown', function(e){
+        if(e.key !== 'Escape') return;
+        if(panel.classList.contains('open')){
+            closeCorpse();
             e.stopPropagation();
         }
     }, true);

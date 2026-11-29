@@ -1678,6 +1678,11 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
 }
 .npc-choice:hover{background:rgba(123,92,255,.3);border-color:#8f7bff;box-shadow:0 0 16px rgba(123,92,255,.5);}
 .npc-choice:focus-visible{outline:2px solid #22e6ff;outline-offset:2px;}
+.npc-choice.site-go{
+    border-color:rgba(255,202,58,.7);background:rgba(255,202,58,.12);color:#ffe08a;
+    font-family:var(--pixel);font-size:.48rem;letter-spacing:.06em;
+}
+.npc-choice.site-go:hover{background:rgba(255,202,58,.24);border-color:#ffca3a;box-shadow:0 0 18px rgba(255,202,58,.45);}
 .npc-foot{display:flex;align-items:center;justify-content:flex-end;margin-top:12px;}
 .npc-next{
     padding:8px 16px;border-radius:6px;border:1px solid rgba(255,255,255,.45);
@@ -4918,7 +4923,10 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
             else if(spot === 'home') window.location.href = 'introduction.html';
             else if(spot === 'hangzhou') window.open('https://aaronswartz0217.github.io/-/', '_blank', 'noopener');
             else if(spot === 'cinema') window.location.href = 'cinema.html';
-            else if(spot === 'build') flashToast();
+            else if(spot === 'build'){
+                if(buildUnlocked()) window.location.href = 'site.html';
+                else flashToast();
+            }
             else closeCity();
         });
     });
@@ -5504,6 +5512,7 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
     var npcGreetIndex = 0;
     var npcMode = 'greeting';
     var npcNode = null;
+    var npcStoryMode = false;
 
     var npcNodes = {
         menu:{
@@ -5512,7 +5521,8 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
             choices:[
                 {label:'想和你聊聊', next:'talk'},
                 {label:'我还是不太了解', next:'tour1'},
-                {label:'快回去工作！', next:'work1'}
+                {label:'快回去工作！', next:'work1'},
+                {label:'去工地看看', goto:'site.html'}
             ]
         },
         talk:{
@@ -5583,11 +5593,27 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
 
         work1:{text:'要你管。', emote:'005', next:'work2'},
         work2:{text:'我这条鱼今天休息，明天也休息。', emote:'005', next:'work3'},
-        work3:{text:'再催？再催我当场躺给你看。', emote:'039', end:true}
+        work3:{text:'再催？再催我当场躺给你看。', emote:'039', end:true},
+
+        corpse1:{text:'你、你跑回来干什么？脸都白了。', emote:'011', next:'corpse2'},
+        corpse2:{text:'咖啡厅的角落里……躺着一个人？', emote:'033', next:'corpse3'},
+        corpse3:{text:'不可能。这个镇子平时根本没人，只有我摸鱼的时候才会来。', emote:'006', next:'corpse4'},
+        corpse4:{text:'最近唯一的动静，就是第六栋在施工，那边才有工人。', emote:'004', next:'corpse5', action:{label:'前往第六栋 · ENTER SITE ▸', href:'site.html'}},
+        corpse5:{text:'你去建筑区看一眼。……别、别让我一个人待着。', emote:'009', next:'corpse6'},
+        corpse6:{text:'小心点。', emote:'012', end:true, unlock:true}
     };
 
     function npcBeep(freq){
-        if(window.Arcade && window.Arcade.beep) window.Arcade.beep(freq, 0.05, 'square', 0.03);
+        if(!(window.Arcade && window.Arcade.beep)) return;
+        if(npcStoryMode){
+            var low = Math.max(55, freq * 0.4);
+            window.Arcade.beep(low, 0.22, 'sawtooth', 0.05);
+            setTimeout(function(){
+                if(window.Arcade && window.Arcade.beep) window.Arcade.beep(low * 0.93, 0.18, 'sawtooth', 0.035);
+            }, 130);
+            return;
+        }
+        window.Arcade.beep(freq, 0.05, 'square', 0.03);
     }
 
     function npcSetEmote(code){
@@ -5605,6 +5631,18 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
         if(npcChoices) npcChoices.innerHTML = '';
     }
 
+    function npcChoose(choice, i){
+        if(!choice) return;
+        if(choice.goto){
+            try { localStorage.setItem('else_build_unlocked_v1', '1'); } catch(err){}
+            try { localStorage.removeItem('else_arcade_story_v1'); } catch(err){}
+            window.location.href = choice.goto;
+            return;
+        }
+        npcRenderNode(choice.next);
+        npcBeep(520 + i * 70);
+    }
+
     function npcRenderNode(id){
         npcNode = npcNodes[id];
         if(!npcNode) return;
@@ -5620,11 +5658,23 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
                 btn.textContent = (i + 1) + '. ' + choice.label;
                 btn.addEventListener('click', function(e){
                     e.stopPropagation();
-                    npcRenderNode(choice.next);
-                    npcBeep(520 + i * 70);
+                    npcChoose(choice, i);
                 });
                 npcChoices.appendChild(btn);
             });
+        } else if(npcNode.action){
+            npcNextBtn.style.display = 'none';
+            var actBtn = document.createElement('button');
+            actBtn.type = 'button';
+            actBtn.className = 'npc-choice site-go';
+            actBtn.textContent = npcNode.action.label;
+            actBtn.addEventListener('click', function(e){
+                e.stopPropagation();
+                try { localStorage.setItem('else_build_unlocked_v1', '1'); } catch(err){}
+                try { localStorage.removeItem('else_arcade_story_v1'); } catch(err){}
+                window.location.href = npcNode.action.href;
+            });
+            npcChoices.appendChild(actBtn);
         } else {
             npcNextBtn.style.display = '';
             npcNextBtn.textContent = npcNode.end ? '关闭 ×' : (npcNode.btn || '继续 ▸');
@@ -5662,8 +5712,31 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
         npcPanel.classList.remove('open');
         npcPanel.setAttribute('aria-hidden', 'true');
         npcNode = null;
+        npcStoryMode = false;
         npcClearChoices();
     }
+
+    function openNpcStory(){
+        if(!npcPanel) return;
+        npcMode = 'tree';
+        npcStoryMode = true;
+        try { localStorage.setItem(NPC_GREETED_KEY, '1'); } catch(err){}
+        npcPanel.classList.add('open');
+        npcPanel.setAttribute('aria-hidden', 'false');
+        npcRenderNode('corpse1');
+        npcBeep(300);
+    }
+
+    function buildUnlocked(){
+        try { return localStorage.getItem('else_build_unlocked_v1') === '1'; } catch(err){ return false; }
+    }
+    function syncBuildSpot(){
+        var spot = document.querySelector('[data-spot="build"]');
+        if(!spot) return;
+        var small = spot.querySelector('small');
+        if(buildUnlocked() && small) small.textContent = 'SITE 06 · OPEN';
+    }
+    syncBuildSpot();
     function npcAdvance(){
         if(npcMode === 'greeting'){
             if(npcGreetIndex >= npcGreeting.length - 1){
@@ -5677,7 +5750,14 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
             return;
         }
         if(!npcNode) return;
-        if(npcNode.end){ closeNpc(); return; }
+        if(npcNode.end){
+            if(npcNode.unlock){
+                try { localStorage.setItem('else_build_unlocked_v1', '1'); } catch(err){}
+                syncBuildSpot();
+            }
+            closeNpc();
+            return;
+        }
         if(npcNode.next){
             npcRenderNode(npcNode.next);
             npcBeep(560);
@@ -5707,10 +5787,22 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
             var idx = parseInt(e.key, 10) - 1;
             if(idx >= 0 && idx < npcNode.choices.length){
                 e.preventDefault();
-                npcRenderNode(npcNode.choices[idx].next);
-                npcBeep(520 + idx * 70);
+                npcChoose(npcNode.choices[idx], idx);
             }
         });
+
+        setTimeout(function(){
+            var story = null, corpse = null;
+            try {
+                story = localStorage.getItem('else_arcade_story_v1');
+                corpse = localStorage.getItem('else_corpse_found_v1');
+            } catch(err){}
+            /* 两种情况都补触发：刚在咖啡厅选择告诉大肥鱼，或看过尸体但还没解锁工地 */
+            if(story === 'corpse' || (corpse === '1' && !buildUnlocked())){
+                try { localStorage.removeItem('else_arcade_story_v1'); } catch(err){}
+                openNpcStory();
+            }
+        }, 800);
     }
 
     document.addEventListener('keydown', function(e){

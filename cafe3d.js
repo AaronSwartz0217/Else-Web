@@ -748,6 +748,45 @@
     });
     scene.add(plant);
 
+    /* ---------------- 左侧角落：躺着的人 ---------------- */
+    var corpse = new THREE.Group();
+    corpse.position.set(-1.65, 0, -2.45);
+    corpse.rotation.y = Math.PI * 0.5;
+    var corpseCloth = new THREE.MeshStandardMaterial({ color: 0x4a4d57, roughness: 1 });
+    var corpseSkin = new THREE.MeshStandardMaterial({ color: 0xc4b0a0, roughness: 1 });
+    var corpseTorso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 0.92), corpseCloth);
+    corpseTorso.position.set(0, 0.13, 0.05);
+    corpse.add(corpseTorso);
+    var corpseHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), corpseSkin);
+    corpseHead.position.set(0.04, 0.15, 0.63);
+    corpseHead.rotation.z = 0.5;
+    corpse.add(corpseHead);
+    [-0.12, 0.14].forEach(function (x) {
+        var leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.72), corpseCloth);
+        leg.position.set(x, 0.08, -0.66);
+        leg.rotation.y = x < 0 ? 0.12 : -0.1;
+        corpse.add(leg);
+    });
+    var corpseArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.6), corpseCloth);
+    corpseArm.position.set(0.31, 0.1, 0.18);
+    corpseArm.rotation.y = -0.35;
+    corpse.add(corpseArm);
+    var corpseShadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.95, 20),
+        new THREE.MeshBasicMaterial({ color: 0x201510, transparent: true, opacity: 0.22, depthWrite: false })
+    );
+    corpseShadow.rotation.x = -Math.PI / 2;
+    corpseShadow.position.y = 0.006;
+    corpse.add(corpseShadow);
+    var corpseHit = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.7, 1.9),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    corpseHit.position.set(0, 0.3, 0);
+    corpseHit.userData.corpse = true;
+    corpse.add(corpseHit);
+    scene.add(corpse);
+
     /* ---------------- 灯光 ---------------- */
     scene.add(new THREE.AmbientLight(0xffe8c8, 0.35));
     var key = new THREE.DirectionalLight(0xfff3d6, 0.45);
@@ -780,13 +819,15 @@
     /* ---------------- 交互 ---------------- */
     var raycaster = new THREE.Raycaster();
     var pointer = new THREE.Vector2();
-    var hovering = false;
+    var hovering = null;
     var elapsed = 0;
 
-    function pickLaptop(x, y) {
+    function pickAt(x, y) {
         pointer.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
         raycaster.setFromCamera(pointer, camera);
-        return raycaster.intersectObject(laptopHit, false).length > 0;
+        if (raycaster.intersectObject(laptopHit, false).length > 0) return 'laptop';
+        if (raycaster.intersectObject(corpseHit, false).length > 0) return 'corpse';
+        return null;
     }
 
     var parallaxX = 0;
@@ -795,20 +836,23 @@
     var targetPY = 0;
 
     renderer.domElement.addEventListener('pointermove', function (e) {
-        var hit = pickLaptop(e.clientX, e.clientY);
+        var hit = pickAt(e.clientX, e.clientY);
         if (hit !== hovering) {
             hovering = hit;
             renderer.domElement.style.cursor = hit ? 'pointer' : 'default';
-            laptop.scale.setScalar(hit ? 1.03 : 1);
-            screenLight.intensity = hit ? 0.7 : 0.4;
+            laptop.scale.setScalar(hit === 'laptop' ? 1.03 : 1);
+            screenLight.intensity = hit === 'laptop' ? 0.7 : 0.4;
         }
         targetPX = (e.clientX / window.innerWidth - 0.5) * 0.22;
         targetPY = (e.clientY / window.innerHeight - 0.5) * 0.12;
     });
 
     renderer.domElement.addEventListener('pointerup', function (e) {
-        if (pickLaptop(e.clientX, e.clientY)) {
+        var hit = pickAt(e.clientX, e.clientY);
+        if (hit === 'laptop') {
             document.dispatchEvent(new CustomEvent('cafe:laptop'));
+        } else if (hit === 'corpse') {
+            document.dispatchEvent(new CustomEvent('cafe:corpse'));
         }
     });
 
@@ -825,7 +869,7 @@
         camera.position.y = basePos.y - parallaxY;
         camera.lookAt(lookAt);
 
-        screenLight.intensity = (hovering ? 0.7 : 0.4) + Math.sin(elapsed * 3.2) * 0.04;
+        screenLight.intensity = (hovering === 'laptop' ? 0.7 : 0.4) + Math.sin(elapsed * 3.2) * 0.04;
 
         if (!reduceMotion) {
             steam.forEach(function (p, i) {

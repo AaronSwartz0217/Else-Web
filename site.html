@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SITE 06 · 施工区</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+    --pixel:'Press Start 2P','Courier New',monospace;
+    --ui:'Chakra Petch','PingFang SC','Microsoft YaHei',sans-serif;
+    --amber:#ffca3a;
+    --ink:#efe4cf;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:#07080c;color:var(--ink);font-family:var(--ui);}
+#site3d{position:fixed;inset:0;z-index:1;}
+#site3d canvas{display:block;}
+
+.crt{
+    position:fixed;inset:0;z-index:3;pointer-events:none;
+    background:repeating-linear-gradient(to bottom,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);
+    mix-blend-mode:overlay;opacity:.5;
+}
+.vignette{
+    position:fixed;inset:0;z-index:3;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(0,0,0,.72) 100%);
+}
+
+.top-bar{
+    position:fixed;top:0;left:0;right:0;z-index:8;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:18px 22px;pointer-events:none;
+}
+.top-bar a,.top-bar span{pointer-events:auto;}
+.ghost-btn{
+    display:inline-flex;align-items:center;gap:8px;padding:9px 15px;
+    border:1px solid rgba(255,202,58,.28);border-radius:6px;
+    background:rgba(12,10,6,.55);color:#c9b88f;text-decoration:none;
+    font-family:var(--pixel);font-size:.56rem;letter-spacing:.08em;
+    transition:all .2s ease;
+}
+.ghost-btn:hover{color:#fff;border-color:var(--amber);box-shadow:0 0 16px rgba(255,202,58,.3);}
+.site-title{
+    font-family:var(--pixel);font-size:.62rem;letter-spacing:.28em;
+    color:var(--amber);text-shadow:0 0 12px rgba(255,202,58,.6);
+}
+
+.clue-chip{
+    position:fixed;top:74px;right:22px;z-index:8;
+    padding:7px 12px;border:1px solid rgba(255,202,58,.28);border-radius:20px;
+    background:rgba(12,10,6,.55);color:#cdbb92;
+    font-family:var(--pixel);font-size:.5rem;letter-spacing:.12em;
+}
+
+.hint-bar{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:8;
+    padding:8px 18px;border-radius:20px;border:1px solid rgba(255,202,58,.22);
+    background:rgba(8,7,5,.62);color:#a89a7c;
+    font-family:var(--pixel);font-size:.48rem;letter-spacing:.16em;white-space:nowrap;
+}
+
+/* 手机竖屏：提示横屏 */
+.rotate-hint{
+    position:fixed;inset:0;z-index:96;display:none;flex-direction:column;
+    align-items:center;justify-content:center;gap:20px;padding:28px;text-align:center;
+    background:radial-gradient(ellipse at 50% 30%,rgba(255,202,58,.16),transparent 62%),#08090d;
+}
+.rotate-phone{
+    width:74px;height:128px;border:3px solid #fff;border-radius:14px;position:relative;
+    box-shadow:0 0 22px rgba(255,202,58,.5);animation:rotatePhone 2.6s ease-in-out infinite;
+}
+.rotate-phone::before{
+    content:'';position:absolute;left:50%;bottom:7px;transform:translateX(-50%);
+    width:26px;height:3px;border-radius:2px;background:rgba(255,255,255,.75);
+}
+.rotate-title{font-family:var(--pixel);font-size:.72rem;letter-spacing:.12em;color:#fff;text-shadow:0 0 14px rgba(255,202,58,.8);}
+.rotate-sub{font-size:.9rem;color:#a89a7c;max-width:320px;line-height:1.7;}
+.rotate-btn{
+    padding:12px 22px;border-radius:8px;border:1px solid var(--amber);
+    background:rgba(255,202,58,.12);color:#fff;cursor:pointer;
+    font-family:var(--pixel);font-size:.5rem;letter-spacing:.1em;
+    box-shadow:0 0 18px rgba(255,202,58,.3);
+}
+.rotate-skip{font-size:.78rem;color:rgba(255,255,255,.45);text-decoration:underline;background:none;border:0;cursor:pointer;}
+@keyframes rotatePhone{
+    0%,28%{transform:rotate(0deg);}
+    58%,100%{transform:rotate(-90deg);}
+}
+@media (orientation:portrait) and (max-width:900px) and (pointer:coarse){
+    .rotate-hint{display:flex;}
+    body.portrait-ok .rotate-hint{display:none;}
+}
+
+/* 对话 */
+.talk-overlay{
+    position:fixed;inset:0;z-index:20;display:grid;place-items:end center;
+    padding:0 18px 8vh;opacity:0;pointer-events:none;transition:opacity .25s ease;
+    background:radial-gradient(ellipse at 50% 45%,rgba(30,24,10,.25),rgba(2,2,2,.7));
+}
+.talk-overlay.open{opacity:1;pointer-events:auto;}
+.talk-box{
+    position:relative;width:min(760px,100%);padding:20px 24px 16px;
+    border:1px solid rgba(255,202,58,.4);border-radius:14px;
+    background:linear-gradient(180deg,#171308,#080704);
+    box-shadow:0 0 42px rgba(180,130,30,.22),inset 0 0 0 1px rgba(255,255,255,.03);
+    cursor:pointer;
+}
+.talk-kicker{font-family:var(--pixel);font-size:.46rem;letter-spacing:.2em;color:#c9a227;margin-bottom:10px;}
+.talk-text{font-size:1.08rem;line-height:1.9;min-height:64px;color:#efe4cf;}
+.talk-foot{display:flex;justify-content:flex-end;margin-top:10px;}
+.talk-next{
+    padding:7px 14px;border-radius:6px;border:1px solid rgba(255,202,58,.35);
+    background:rgba(255,255,255,.04);color:#d9c79c;cursor:pointer;
+    font-family:var(--pixel);font-size:.46rem;letter-spacing:.12em;
+}
+
+/* 密码键盘 */
+.keypad-overlay{
+    position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;
+    opacity:0;pointer-events:none;transition:opacity .2s ease;background:rgba(3,3,4,.82);
+}
+.keypad-overlay.open{opacity:1;pointer-events:auto;}
+.keypad-box{
+    width:min(340px,92vw);padding:22px 24px 20px;border-radius:14px;
+    border:1px solid rgba(255,202,58,.45);background:linear-gradient(180deg,#131008,#080705);
+    box-shadow:0 0 50px rgba(255,180,60,.18);
+}
+.keypad-box.shake{animation:kpShake .28s steps(2) 2;}
+@keyframes kpShake{
+    0%{transform:translate(0,0);}25%{transform:translate(-4px,1px);}
+    50%{transform:translate(4px,-1px);}75%{transform:translate(-2px,1px);}100%{transform:translate(0,0);}
+}
+.kp-kicker{font-family:var(--pixel);font-size:.44rem;letter-spacing:.2em;color:#c9a227;margin-bottom:12px;}
+.kp-display{
+    padding:12px;border-radius:8px;border:1px solid rgba(255,202,58,.3);
+    background:#060705;color:#7dffb0;text-align:center;
+    font-family:var(--pixel);font-size:1.2rem;letter-spacing:.5em;text-indent:.5em;
+    margin-bottom:10px;
+}
+.kp-display.err{color:#ff5a4a;}
+.kp-hint{font-size:.72rem;color:#8d7f63;text-align:center;margin-bottom:14px;letter-spacing:.08em;}
+.kp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.kp-key{
+    padding:12px 0;border-radius:8px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.04);color:#e8dcc2;cursor:pointer;
+    font-family:var(--pixel);font-size:.72rem;transition:all .15s ease;
+}
+.kp-key:hover{background:rgba(255,202,58,.14);border-color:rgba(255,202,58,.5);}
+.kp-key.wide{font-size:.46rem;letter-spacing:.08em;}
+.kp-close{
+    display:block;width:100%;margin-top:12px;padding:9px;border-radius:7px;
+    border:1px solid rgba(255,255,255,.12);background:transparent;color:#9d8f72;
+    cursor:pointer;font-family:var(--pixel);font-size:.46rem;letter-spacing:.1em;
+}
+
+/* 未完待续 */
+.tbc-overlay{
+    position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;
+    background:radial-gradient(ellipse at 50% 42%,rgba(40,10,10,.35),transparent 60%),#020203;
+    opacity:0;pointer-events:none;transition:opacity .7s ease;
+}
+.tbc-overlay.open{opacity:1;pointer-events:auto;}
+.tbc-inner{text-align:center;}
+.tbc-kicker{font-family:var(--pixel);font-size:.46rem;letter-spacing:.3em;color:#6f8f7c;margin-bottom:20px;}
+.tbc-title{
+    font-size:clamp(2rem,8vw,3.4rem);letter-spacing:.36em;text-indent:.36em;font-weight:700;
+    color:#efe4cf;text-shadow:0 0 30px rgba(255,202,58,.28);
+}
+.tbc-sub{font-family:var(--pixel);font-size:.5rem;letter-spacing:.34em;color:#8b7f66;margin-top:16px;}
+.tbc-note{margin-top:14px;font-size:.82rem;letter-spacing:.14em;color:#6f6555;}
+.tbc-btn{
+    display:inline-block;margin-top:34px;padding:10px 22px;border-radius:8px;
+    border:1px solid rgba(255,202,58,.4);background:rgba(255,202,58,.06);
+    color:#d9c79c;text-decoration:none;
+    font-family:var(--pixel);font-size:.46rem;letter-spacing:.1em;transition:all .2s ease;
+}
+.tbc-btn:hover{color:#fff;border-color:#ffca3a;box-shadow:0 0 18px rgba(255,202,58,.35);}
+</style>
+</head>
+<body>
+<div id="site3d"></div>
+<div class="crt"></div>
+<div class="vignette"></div>
+
+<div class="top-bar">
+    <a class="ghost-btn" href="scene.html">← &nbsp;ARCADE</a>
+    <span class="site-title">SITE 06 · 施工区</span>
+    <a class="ghost-btn" href="introduction.html">HOME</a>
+</div>
+<div class="clue-chip" id="clueChip">线索 0 / 3</div>
+<div class="hint-bar">点击可疑的东西 · CLICK TO INSPECT</div>
+
+<div class="rotate-hint" id="rotateHint">
+    <div class="rotate-phone" aria-hidden="true"></div>
+    <p class="rotate-title">ROTATE TO LANDSCAPE</p>
+    <p class="rotate-sub">施工区为横屏设计，旋转手机获得完整视野。</p>
+    <button class="rotate-btn" id="rotateGo" type="button">进入横屏</button>
+    <button class="rotate-skip" id="rotateSkip" type="button">继续竖屏浏览</button>
+</div>
+
+<div class="talk-overlay" id="talkPanel" aria-hidden="true">
+    <div class="talk-box" id="talkBox" role="dialog" aria-modal="true" aria-label="施工区">
+        <p class="talk-kicker">SITE 06 · 夜班</p>
+        <p class="talk-text" id="talkText"></p>
+        <div class="talk-foot"><button class="talk-next" id="talkNext" type="button">继续 ▸</button></div>
+    </div>
+</div>
+
+<div class="keypad-overlay" id="keypadPanel" aria-hidden="true">
+    <div class="keypad-box" id="keypadBox">
+        <p class="kp-kicker">SECURITY KEYPAD</p>
+        <div class="kp-display" id="kpDisplay">___</div>
+        <p class="kp-hint">人数 · 签退 · 帽号</p>
+        <div class="kp-grid" id="kpGrid"></div>
+        <button class="kp-close" id="kpClose" type="button">关闭</button>
+    </div>
+</div>
+
+<div class="tbc-overlay" id="tbcPanel" aria-hidden="true">
+    <div class="tbc-inner">
+        <p class="tbc-kicker">SITE 06 · END OF CHAPTER</p>
+        <h2 class="tbc-title">未完待续</h2>
+        <p class="tbc-sub">TO BE CONTINUED</p>
+        <p class="tbc-note">第七天国 · 外包 · No.443</p>
+        <a class="tbc-btn" href="scene.html">回到街机厅</a>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="site3d.js?v=8"></script>
+<script>
+(function(){
+    'use strict';
+    /* 手机横屏引导 */
+    var rotateGo = document.getElementById('rotateGo');
+    var rotateSkip = document.getElementById('rotateSkip');
+    function lockLandscape(){
+        if(screen.orientation && screen.orientation.lock){
+            try { screen.orientation.lock('landscape').catch(function(){}); } catch(err){}
+        }
+    }
+    if(rotateGo){
+        rotateGo.addEventListener('click', function(){
+            var el = document.documentElement;
+            var req = el.requestFullscreen || el.webkitRequestFullscreen;
+            if(req){
+                try {
+                    var p = req.call(el);
+                    if(p && p.then){
+                        p.then(lockLandscape).catch(function(){});
+                    } else {
+                        lockLandscape();
+                    }
+                } catch(err){}
+            } else {
+                lockLandscape();
+            }
+        });
+    }
+    if(rotateSkip){
+        rotateSkip.addEventListener('click', function(){
+            document.body.classList.add('portrait-ok');
+        });
+    }
+
+    var STATE_KEY = 'else_site_state_v1';
+    var S = { power:false, door:false, tape:false, worker:false, notice:false, clipboard:false, helmet:false };
+    try {
+        var raw = localStorage.getItem(STATE_KEY);
+        if(raw) Object.assign(S, JSON.parse(raw));
+    } catch(err){}
+    function save(){
+        try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch(err){}
+    }
+
+    var panel = document.getElementById('talkPanel');
+    var textEl = document.getElementById('talkText');
+    var nextBtn = document.getElementById('talkNext');
+    var box = document.getElementById('talkBox');
+    var chip = document.getElementById('clueChip');
+    var queue = [];
+    var doneCb = null;
+    var creepy = false;
+
+    /* ---------- 声音 ---------- */
+    var ac = null, humStarted = false;
+    function audio(){
+        if(!ac){
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if(!AC) return null;
+            ac = new AC();
+        }
+        if(ac.state === 'suspended') ac.resume();
+        return ac;
+    }
+    function tone(freq, dur, type, vol, to){
+        var a = audio(); if(!a) return;
+        var t = a.currentTime;
+        var o = a.createOscillator();
+        o.type = type || 'square';
+        o.frequency.setValueAtTime(freq, t);
+        if(to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+        var g = a.createGain();
+        g.gain.setValueAtTime(vol || 0.04, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(a.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+    }
+    function click(){ tone(520, 0.05, 'square', 0.03, 380); }
+    function errorBuzz(){ tone(150, 0.16, 'square', 0.07, 90); }
+    function clunk(){ tone(80, 0.4, 'triangle', 0.1, 38); }
+    function noise(dur, vol){
+        var a = audio(); if(!a) return;
+        var t = a.currentTime;
+        var len = Math.floor(a.sampleRate * dur);
+        var buf = a.createBuffer(1, len, a.sampleRate);
+        var d = buf.getChannelData(0);
+        for(var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        var src = a.createBufferSource(); src.buffer = buf;
+        var bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400;
+        var g = a.createGain(); g.gain.value = vol || 0.04;
+        src.connect(bp); bp.connect(g); g.connect(a.destination); src.start(t);
+    }
+    function stinger(){
+        var a = audio(); if(!a) return;
+        var t = a.currentTime;
+        var g = a.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.15, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+        g.connect(a.destination);
+        var lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+        lp.connect(g);
+        [104, 97.5, 52].forEach(function(f, i){
+            var o = a.createOscillator();
+            o.type = i === 2 ? 'sine' : 'sawtooth';
+            o.frequency.setValueAtTime(f, t);
+            o.frequency.exponentialRampToValueAtTime(f * 0.45, t + 1.1);
+            o.connect(lp); o.start(t); o.stop(t + 1.5);
+        });
+        noise(0.6, 0.03);
+    }
+    var genNode = null;
+    var hissNode = null;
+
+    function startGenHum(){
+        if(genNode) return;
+        var a = audio(); if(!a) return;
+        var g = a.createGain(); g.gain.value = 0.018; g.connect(a.destination);
+        var lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 240;
+        var g2 = a.createGain(); g2.gain.value = 0.35;
+        var o1 = a.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 52;
+        var o2 = a.createOscillator(); o2.type = 'square'; o2.frequency.value = 104;
+        o1.connect(lp); o2.connect(lp); lp.connect(g2); g2.connect(g);
+        o1.start(); o2.start();
+        var lfo = a.createOscillator(); lfo.frequency.value = 5.5;
+        var lg = a.createGain(); lg.gain.value = 3;
+        lfo.connect(lg); lg.connect(o1.frequency); lfo.start();
+        genNode = { g: g, o1: o1, o2: o2, lfo: lfo };
+    }
+
+    function doorSound(){
+        clunk();
+        tone(190, 0.85, 'sawtooth', 0.05, 68);
+        noise(0.5, 0.05);
+    }
+
+    function startTapeHiss(){
+        if(hissNode) return;
+        var a = audio(); if(!a) return;
+        var len = Math.floor(a.sampleRate * 2);
+        var buf = a.createBuffer(1, len, a.sampleRate);
+        var d = buf.getChannelData(0);
+        for(var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.6;
+        var src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+        var hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;
+        var g = a.createGain(); g.gain.value = 0.045;
+        src.connect(hp); hp.connect(g); g.connect(a.destination); src.start();
+        hissNode = { src: src, g: g };
+    }
+    function stopTapeHiss(){
+        if(!hissNode) return;
+        try { hissNode.src.stop(); } catch(err){}
+        hissNode = null;
+    }
+
+    function startHum(){
+        if(humStarted) return;
+        var a = audio(); if(!a) return;
+        humStarted = true;
+        var master = a.createGain(); master.gain.value = 1; master.connect(a.destination);
+
+        var g = a.createGain(); g.gain.value = 0.015; g.connect(master);
+        [44, 66].forEach(function(f){
+            var o = a.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+            o.connect(g); o.start();
+        });
+
+        var len = Math.floor(a.sampleRate * 2);
+        var buf = a.createBuffer(1, len, a.sampleRate);
+        var data = buf.getChannelData(0);
+        var lastV = 0;
+        for(var i = 0; i < len; i++){
+            lastV = (lastV + (Math.random() * 2 - 1) * 0.04) * 0.985;
+            data[i] = lastV;
+        }
+        var src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+        var lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+        var wg = a.createGain(); wg.gain.value = 0.5;
+        src.connect(lp); lp.connect(wg); wg.connect(master); src.start();
+
+        setInterval(function(){
+            if(Math.random() < 0.45) return;
+            var t = a.currentTime;
+            var o = a.createOscillator(); o.type = 'triangle';
+            o.frequency.setValueAtTime(70 + Math.random() * 40, t);
+            o.frequency.exponentialRampToValueAtTime(38, t + 1.1);
+            var g2 = a.createGain();
+            g2.gain.setValueAtTime(0.0001, t);
+            g2.gain.exponentialRampToValueAtTime(0.028, t + 0.06);
+            g2.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+            o.connect(g2); g2.connect(master); o.start(t); o.stop(t + 1.3);
+        }, 7000);
+
+        if(S.power) startGenHum();
+    }
+    document.addEventListener('pointerdown', startHum, { once:true });
+
+    /* ---------- 对话 ---------- */
+    function say(lines, cb, scary){
+        queue = lines.slice();
+        doneCb = cb || null;
+        creepy = !!scary;
+        panel.classList.add('open');
+        panel.setAttribute('aria-hidden', 'false');
+        textEl.textContent = queue[0];
+        nextBtn.textContent = queue.length > 1 ? '继续 ▸' : '关闭 ×';
+        if(creepy) { stinger(); startTapeHiss(); } else { click(); }
+    }
+    function showTBC(){
+        var tbc = document.getElementById('tbcPanel');
+        if(!tbc) return;
+        tbc.classList.add('open');
+        tbc.setAttribute('aria-hidden', 'false');
+        stinger();
+    }
+
+    function advance(){
+        if(!panel.classList.contains('open')) return;
+        if(creepy) { noise(0.22, 0.03); tone(72, 0.2, 'sawtooth', 0.04, 55); } else { click(); }
+        if(queue.length > 1){
+            queue.shift();
+            textEl.textContent = queue[0];
+            nextBtn.textContent = queue.length > 1 ? '继续 ▸' : '关闭 ×';
+        } else {
+            panel.classList.remove('open');
+            panel.setAttribute('aria-hidden', 'true');
+            stopTapeHiss();
+            var cb = doneCb; doneCb = null; creepy = false;
+            if(cb) cb();
+        }
+    }
+
+    /* ---------- 线索 ---------- */
+    function clueCount(){
+        return (S.notice ? 1 : 0) + (S.clipboard ? 1 : 0) + (S.helmet ? 1 : 0);
+    }
+    function updateChip(){
+        chip.textContent = '线索 ' + clueCount() + ' / 3';
+    }
+    function addClue(key){
+        var wasComplete = clueCount() === 3;
+        S[key] = true;
+        save();
+        updateChip();
+        return !wasComplete && clueCount() === 3;
+    }
+    updateChip();
+
+    /* ---------- 键盘 ---------- */
+    var kpPanel = document.getElementById('keypadPanel');
+    var kpBox = document.getElementById('keypadBox');
+    var kpDisplay = document.getElementById('kpDisplay');
+    var kpGrid = document.getElementById('kpGrid');
+    var kpInput = '';
+
+    function renderKeypad(){
+        kpDisplay.textContent = (kpInput || '___').padEnd(3, '_');
+        kpDisplay.classList.remove('err');
+    }
+    function openKeypad(){
+        kpInput = '';
+        renderKeypad();
+        kpPanel.classList.add('open');
+        kpPanel.setAttribute('aria-hidden', 'false');
+        click();
+    }
+    function closeKeypad(){
+        kpPanel.classList.remove('open');
+        kpPanel.setAttribute('aria-hidden', 'true');
+    }
+    function pressKey(k){
+        if(kpInput.length >= 3) return;
+        kpInput += k;
+        renderKeypad();
+        tone(620 + kpInput.length * 40, 0.04, 'square', 0.025);
+    }
+    function submitCode(){
+        if(kpInput === '307'){
+            closeKeypad();
+            S.door = true;
+            save();
+            if(window.SiteScene) window.SiteScene.openDoor();
+            doorSound();
+            setTimeout(function(){ say(['咔哒。', '门开了。']); }, 260);
+        } else {
+            kpDisplay.textContent = 'ERR';
+            kpDisplay.classList.add('err');
+            errorBuzz();
+            kpBox.classList.add('shake');
+            setTimeout(function(){
+                kpBox.classList.remove('shake');
+                kpInput = '';
+                renderKeypad();
+            }, 700);
+        }
+    }
+    ['1','2','3','4','5','6','7','8','9','CLR','0','OK'].forEach(function(label){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'kp-key' + (label.length > 1 ? ' wide' : '');
+        b.textContent = label === 'CLR' ? '清除' : (label === 'OK' ? '确认' : label);
+        b.addEventListener('click', function(){
+            if(label === 'CLR'){ kpInput = ''; renderKeypad(); }
+            else if(label === 'OK'){ submitCode(); }
+            else pressKey(label);
+        });
+        kpGrid.appendChild(b);
+    });
+
+    /* ---------- 交互 ---------- */
+    function handlePick(id){
+        if(id === 'notice'){
+            var done = addClue('notice');
+            var lines = S.notice && !done
+                ? ['安全告示：夜班三人同行，不得单独离场。']
+                : ['安全告示：夜班三人同行，不得单独离场。', '有人用红笔在角落写了个 3。'];
+            say(done ? lines.concat(['三个数字…… 3、0、7。']) : lines);
+            return;
+        }
+        if(id === 'clipboard'){
+            var doneC = addClue('clipboard');
+            var lc = ['夜班签到表。', '三个名字，签退栏全是空的。', '页脚：今日签退 0 人。'];
+            say(doneC ? lc.concat(['三个数字…… 3、0、7。']) : lc);
+            return;
+        }
+        if(id === 'helmet'){
+            var doneH = addClue('helmet');
+            var lh = ['安全帽内侧用记号笔写着 7。', '边缘沾着一圈发黑的东西，已经干了。'];
+            say(doneH ? lh.concat(['三个数字…… 3、0、7。']) : lh);
+            return;
+        }
+        if(id === 'generator'){
+            if(!S.power){
+                S.power = true;
+                save();
+                if(window.SiteScene) window.SiteScene.setPower(true);
+                startGenHum();
+                clunk();
+                say(['发电机还有油。', '你拉下了闸。', '嗡——工地的灯亮了。']);
+            } else {
+                say(['发电机在响，灯还亮着。']);
+            }
+            return;
+        }
+        if(id === 'keypad'){
+            if(!S.power){
+                say(['按键面板不亮。', '得先让发电机转起来。']);
+            } else if(S.door){
+                say(['门已经开了。']);
+            } else {
+                openKeypad();
+            }
+            return;
+        }
+        if(id === 'door'){
+            say(S.door ? ['门开着，里面亮着一盏小灯。'] : ['门锁着。', '旁边有块按键面板。']);
+            return;
+        }
+        if(id === 'marks'){
+            say(['地上有一道拖拽的痕迹。', '从咖啡厅的方向过来，一直延伸到板房后面。']);
+            return;
+        }
+        if(id === 'recorder'){
+            if(!S.door) return;
+            if(S.tape){
+                say(['录音带已经放完了。']);
+                return;
+            }
+            S.tape = true;
+            save();
+            try { localStorage.setItem('else_site_done_v1', '1'); } catch(err){}
+            say([
+                '板房里只有一台旧录音机。',
+                '你按下了播放键。',
+                '「……第三个人没回来。」',
+                '「他还在咖啡厅。」',
+                '录音带到这里就断了。',
+                '（远处的塔吊灯，暗了一盏。）'
+            ], null, true);
+            return;
+        }
+        if(id === 'worker'){
+            if(!S.door) return;
+            if(S.worker){
+                say(['工牌上还是那行字：第七天，记得回来报到。'], showTBC, true);
+                return;
+            }
+            S.worker = true;
+            save();
+            say([
+                '屋里还有第二个人。',
+                '他靠着后墙坐着，已经没了呼吸。',
+                '胸前挂着一张工牌。',
+                '「第七天国 · 外包事业部」',
+                '工号 443',
+                '入职日期一栏被水泡烂了。',
+                '牌子背面还有一行小字：',
+                '「第七天，记得回来报到。」'
+            ], showTBC, true);
+        }
+    }
+
+    document.addEventListener('site:pick', function(e){
+        if(panel.classList.contains('open') || kpPanel.classList.contains('open')) return;
+        handlePick(e.detail.id);
+    });
+
+    box.addEventListener('click', advance);
+    document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape'){
+            if(kpPanel.classList.contains('open')){ closeKeypad(); return; }
+            if(panel.classList.contains('open')){ advance(); return; }
+        }
+        if(!kpPanel.classList.contains('open')) return;
+        if(/^[0-9]$/.test(e.key)) pressKey(e.key);
+        else if(e.key === 'Backspace'){ kpInput = kpInput.slice(0, -1); renderKeypad(); }
+        else if(e.key === 'Enter') submitCode();
+    });
+    document.getElementById('kpClose').addEventListener('click', closeKeypad);
+
+    /* ---------- 恢复进度 ---------- */
+    if(window.SiteScene){
+        if(S.power) window.SiteScene.setPower(true);
+        if(S.door) window.SiteScene.openDoor();
+    }
+})();
+</script>
+</body>
+</html>
