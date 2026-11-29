@@ -1216,6 +1216,23 @@ body::after{
     opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
 }
 .map-toast.show{opacity:1;transform:translate(-50%,0);}
+
+/* 出事之后地图上的像素行人：纯装饰，不可点击 */
+.map-walker{
+    position:absolute;left:12%;top:45%;width:26px;height:39px;
+    display:none;pointer-events:none;transform-origin:center bottom;
+    will-change:left,transform;
+}
+.city-map.has-walker .map-walker{display:block;}
+.map-walker svg{
+    display:block;width:100%;height:100%;
+    animation:mwBob .58s steps(2,end) infinite;
+    filter:drop-shadow(2px 3px 0 rgba(0,0,0,.28));
+}
+@keyframes mwBob{
+    0%,100%{transform:translateY(0);}
+    50%{transform:translateY(-2px);}
+}
 .map-spot:hover{transform:translate(-50%,-50%) scale(1.06);box-shadow:inset 0 0 0 2px #f8e8c4,inset 0 0 0 3px rgba(122,82,48,.35),6px 6px 0 rgba(74,47,24,.4),0 10px 22px rgba(0,0,0,.3);}
 .city-tip{
     margin-top:12px;text-align:center;font-family:var(--pixel);
@@ -2763,6 +2780,21 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
   <!-- ===== 阳光 ===== -->
   <rect width="800" height="450" fill="url(#sun)"/>
 </svg>
+            <div class="map-walker" id="mapWalker" aria-hidden="true">
+                <svg viewBox="0 0 16 24" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect x="6" y="1" width="4" height="4" fill="#e6c6a1"/>
+                    <rect x="5" y="2" width="1" height="2" fill="#3a3245"/>
+                    <rect x="10" y="2" width="1" height="2" fill="#3a3245"/>
+                    <rect x="5" y="5" width="6" height="8" fill="#3a3448"/>
+                    <rect x="4" y="6" width="1" height="6" fill="#332e40"/>
+                    <rect x="11" y="6" width="1" height="6" fill="#332e40"/>
+                    <rect x="5" y="13" width="6" height="2" fill="#2b2636"/>
+                    <rect x="5" y="15" width="2" height="6" fill="#211d2a"/>
+                    <rect x="9" y="15" width="2" height="6" fill="#211d2a"/>
+                    <rect x="4" y="21" width="3" height="2" fill="#15121c"/>
+                    <rect x="9" y="21" width="3" height="2" fill="#15121c"/>
+                </svg>
+            </div>
             <button class="map-spot spot-arcade" type="button" data-spot="arcade">
                 <span class="spot-dot">▶</span>
                 <strong>ARCADE</strong>
@@ -4931,6 +4963,33 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
             else closeCity();
         });
     });
+
+    /* 出事之后：地图上多一个走动的像素人，装饰用、不可交互 */
+    var mapBox = city.querySelector('.city-map');
+    var walker = document.getElementById('mapWalker');
+    if(mapBox && walker){
+        var walkerOn = false;
+        try { walkerOn = localStorage.getItem('else_corpse_found_v1') === '1'; } catch(err){}
+        if(walkerOn) mapBox.classList.add('has-walker');
+
+        var wPos = 0.12, wDir = 1, wLast = 0;
+        function walkLoop(now){
+            if(mapBox.classList.contains('has-walker') && city.classList.contains('open')){
+                if(!wLast) wLast = now;
+                var dt = Math.min(50, now - wLast);
+                wLast = now;
+                wPos += wDir * dt * 0.00003;
+                if(wPos > 0.72){ wPos = 0.72; wDir = -1; }
+                if(wPos < 0.12){ wPos = 0.12; wDir = 1; }
+                walker.style.left = (wPos * 100) + '%';
+                walker.style.transform = 'scaleX(' + (wDir > 0 ? 1 : -1) + ')';
+            } else {
+                wLast = 0;
+            }
+            requestAnimationFrame(walkLoop);
+        }
+        requestAnimationFrame(walkLoop);
+    }
 
     /* 卡片配置：variants[rarity] 可放多张；未提供的品质用项目名占位 */
     var CARD_INFO = {

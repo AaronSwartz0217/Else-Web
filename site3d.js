@@ -270,20 +270,46 @@
     cabinBulb.position.set(3.8, 2.05, -1.95);
     scene.add(cabinBulb);
 
-    /* 屋里的第二个人：倒在门内、桌边 */
-    var workerCloth = mat(0x46505c, 0.95);
-    var workerSkin = mat(0xbfa894, 0.95);
-    var workerTorso = box(0.48, 0.24, 0.8, workerCloth, 3.2, 0.15, -1.55);
-    workerTorso.rotation.y = 0.08;
-    var workerHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), workerSkin);
-    workerHead.position.set(3.2, 0.16, -1.08);
-    workerHead.rotation.z = 0.5;
+    /* 屋里的第二个人：靠坐在门内，正对门口 */
+    var workerCloth = mat(0x5c6774, 0.95);
+    var workerSkin = mat(0xc4ad99, 0.95);
+    var workerTorso = box(0.52, 0.64, 0.32, workerCloth, 3.12, 0.48, -1.5);
+    workerTorso.rotation.x = -0.12;
+    var workerHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), workerSkin);
+    workerHead.position.set(3.12, 0.92, -1.46);
+    workerHead.rotation.z = 0.42;
     scene.add(workerHead);
-    [-0.12, 0.12].forEach(function (dx) {
-        box(0.16, 0.15, 0.7, workerCloth, 3.2 + dx, 0.09, -2.0);
+    box(0.16, 0.16, 0.64, workerCloth, 3.0, 0.22, -1.15);
+    box(0.16, 0.16, 0.64, workerCloth, 3.24, 0.22, -1.15);
+    box(0.13, 0.5, 0.13, workerCloth, 3.43, 0.5, -1.4).rotation.z = -0.22;
+    box(0.02, 0.22, 0.02, mat(0x2a2f36, 0.8), 3.03, 0.76, -1.33);
+    box(0.02, 0.22, 0.02, mat(0x2a2f36, 0.8), 3.21, 0.76, -1.33);
+
+    /* 工牌：第七天国 · 外包 · 443 */
+    var badgeTex = canvasTex(256, 192, function (c, w, h) {
+        c.fillStyle = '#e8e2d2';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#1b2530';
+        c.fillRect(0, 0, w, 36);
+        c.fillStyle = '#dfe7ee';
+        c.font = 'bold 17px "Courier New",monospace';
+        c.textAlign = 'center';
+        c.fillText('SEVENTH HEAVEN', w / 2, 25);
+        c.fillStyle = '#3a3a3a';
+        c.font = 'bold 14px "Courier New",monospace';
+        c.fillText('OUTSOURCE DIVISION', w / 2, 68);
+        c.fillStyle = '#111';
+        c.font = 'bold 54px "Courier New",monospace';
+        c.fillText('443', w / 2, 136);
+        c.fillStyle = '#6b6b6b';
+        c.font = '12px "Courier New",monospace';
+        c.fillText('EMPLOYEE ID', w / 2, 166);
     });
-    box(0.13, 0.13, 0.52, workerCloth, 3.47, 0.11, -1.5).rotation.y = -0.4;
-    box(0.16, 0.03, 0.12, new THREE.MeshBasicMaterial({ color: 0xd8d2c0 }), 3.2, 0.285, -1.45);
+    var badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex });
+    var badge = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.195), badgeMat);
+    badge.position.set(3.12, 0.6, -1.315);
+    badge.rotation.z = -0.03;
+    scene.add(badge);
 
     /* ---------------- 杂物 ---------------- */
     var crateMat = mat(0x7a5f3a, 0.95);
@@ -445,7 +471,7 @@
     var hitGen = hitBox('generator', 1.2, 1.0, 1.5, 1.35, 0.5, -0.75);
     var hitKeypad = hitBox('keypad', 0.42, 0.5, 0.35, 4.35, 1.42, -0.78);
     var hitRecorder = hitBox('recorder', 0.5, 0.4, 0.45, 3.6, 1.0, -1.75);
-    var hitWorker = hitBox('worker', 0.9, 0.6, 1.2, 3.2, 0.3, -1.55);
+    var hitWorker = hitBox('worker', 0.95, 1.25, 1.0, 3.12, 0.62, -1.25);
     var hitMarks = hitBox('marks', 1.7, 0.1, 3.2, 1.3, 0.05, 0.9);
     var hitDoor = hitBox('door', 1.1, 2.0, 0.4, 2.9, 1.35, -0.8);
 
