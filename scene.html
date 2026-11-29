@@ -1632,37 +1632,53 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
 }
 .npc-overlay.open{opacity:1;pointer-events:auto;}
 .npc-box{
-    width:min(980px,96vw);padding:24px 30px 18px;border-radius:20px 20px 8px 8px;
+    position:relative;
+    width:min(920px,94vw);padding:22px 30px 18px 288px;border-radius:20px 20px 8px 8px;
     border:2px solid rgba(255,255,255,.82);
-    display:flex;align-items:flex-end;gap:22px;
     background:
         radial-gradient(circle at 10% 0%,rgba(79,125,255,.28),transparent 62%),
         linear-gradient(180deg,#141033,#090616 78%);
     box-shadow:0 0 0 2px rgba(79,125,255,.55),0 0 42px -6px rgba(79,125,255,.75),0 24px 60px rgba(0,0,0,.7);
     cursor:pointer;transform:translateY(18px);
     transition:transform .26s cubic-bezier(.2,.9,.3,1.2);
+    overflow:visible;
 }
 .npc-overlay.open .npc-box{transform:translateY(0);}
-.npc-portrait{flex:0 0 190px;margin-bottom:-18px;pointer-events:none;}
+/* 立牌绝对定位：底部对齐卡片，图片高于卡片时自然冒出顶边 */
+.npc-portrait{
+    position:absolute;left:22px;bottom:-18px;width:250px;pointer-events:none;
+}
 .npc-portrait img{
     width:100%;display:block;
-    filter:drop-shadow(0 12px 20px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(79,125,255,.35));
+    filter:drop-shadow(0 14px 22px rgba(0,0,0,.65)) drop-shadow(0 0 20px rgba(79,125,255,.4));
+    transform-origin:50% 100%;
 }
-.npc-body{flex:1 1 auto;min-width:0;}
+@keyframes npcPop{
+    from{transform:scale(.95);opacity:.7;}
+    to{transform:scale(1);opacity:1;}
+}
+.npc-portrait img.stick{animation:npcPop .2s ease;}
+.npc-body{min-width:0;}
 .npc-name{
-    display:inline-block;margin-bottom:14px;padding:6px 14px;border-radius:6px;
+    display:inline-block;margin-bottom:10px;padding:6px 14px;border-radius:6px;
     border:1px solid rgba(255,255,255,.75);
     background:linear-gradient(180deg,rgba(79,125,255,.5),rgba(20,16,51,.85));
     font-family:var(--pixel);font-size:.46rem;letter-spacing:.12em;color:#fff;
     text-shadow:0 0 10px rgba(123,92,255,.9);
 }
 .npc-text{
-    min-height:96px;font-size:1.12rem;line-height:1.9;color:#eef1ff;letter-spacing:.02em;
+    font-size:1.1rem;line-height:1.85;color:#eef1ff;letter-spacing:.02em;
 }
-.npc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;}
-.npc-dots{display:flex;gap:6px;}
-.npc-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22);transition:background .2s,box-shadow .2s;}
-.npc-dots i.on{background:#7b5cff;box-shadow:0 0 10px rgba(123,92,255,.9);}
+.npc-choices{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px;}
+.npc-choice{
+    padding:9px 16px;border-radius:8px;border:1px solid rgba(123,92,255,.65);
+    background:rgba(123,92,255,.14);color:#eef1ff;cursor:pointer;
+    font-family:var(--ui);font-size:.96rem;letter-spacing:.02em;
+    transition:all .18s ease;
+}
+.npc-choice:hover{background:rgba(123,92,255,.3);border-color:#8f7bff;box-shadow:0 0 16px rgba(123,92,255,.5);}
+.npc-choice:focus-visible{outline:2px solid #22e6ff;outline-offset:2px;}
+.npc-foot{display:flex;align-items:center;justify-content:flex-end;margin-top:12px;}
 .npc-next{
     padding:8px 16px;border-radius:6px;border:1px solid rgba(255,255,255,.45);
     background:rgba(255,255,255,.06);color:#cfd6ff;cursor:pointer;
@@ -1672,10 +1688,11 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
 .npc-next:hover{color:#fff;border-color:#4f7dff;box-shadow:0 0 16px rgba(79,125,255,.55);}
 @media (max-width:640px){
     .npc-overlay{padding:0 10px 3vh;}
-    .npc-box{padding:16px 16px 12px;gap:12px;align-items:flex-start;}
-    .npc-portrait{flex:0 0 104px;margin-bottom:-10px;}
-    .npc-text{font-size:.92rem;min-height:84px;line-height:1.75;}
-    .npc-name{font-size:.4rem;padding:5px 10px;}
+    .npc-box{padding:14px 14px 12px 120px;}
+    .npc-portrait{left:8px;bottom:-10px;width:104px;}
+    .npc-text{font-size:.92rem;line-height:1.75;}
+    .npc-name{font-size:.4rem;padding:5px 10px;margin-bottom:8px;}
+    .npc-choice{font-size:.82rem;padding:7px 12px;}
 }
 /* 手机竖屏：提示横屏 */
 .rotate-hint{
@@ -2880,15 +2897,15 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
 </div>
 
 <div class="npc-overlay" id="npcPanel" aria-hidden="true">
-    <div class="npc-box" id="npcBox" role="dialog" aria-label="DeepSeek 看板娘">
+    <div class="npc-box" id="npcBox" role="dialog" aria-label="DeepSeek 大肥鱼看板娘">
         <div class="npc-portrait" aria-hidden="true">
-            <img src="assets/character/deepseek-front.png" alt="">
+            <img id="npcPortrait" src="assets/character/deepseek-front.png" alt="">
         </div>
         <div class="npc-body">
-            <div class="npc-name">DEEPSEEK · 看板娘</div>
+            <div class="npc-name">DEEPSEEK · 大肥鱼</div>
             <p class="npc-text" id="npcText"></p>
+            <div class="npc-choices" id="npcChoices"></div>
             <div class="npc-foot">
-                <span class="npc-dots" id="npcDots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
                 <button class="npc-next" id="npcNext" type="button">继续 ▸</button>
             </div>
         </div>
@@ -5467,53 +5484,232 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
         });
     }
 
-    /* 看板娘对话 */
+    /* 看板娘对话：首次问候 + 大肥鱼分支对话 */
     var npcPanel = document.getElementById('npcPanel');
+    var npcBox = document.getElementById('npcBox');
     var npcTextEl = document.getElementById('npcText');
-    var npcDots = document.getElementById('npcDots');
+    var npcPortrait = document.getElementById('npcPortrait');
+    var npcChoices = document.getElementById('npcChoices');
     var npcNextBtn = document.getElementById('npcNext');
-    var npcLines = [
-        '！！！(⊙﹏⊙)，摸鱼被你发现了......',
-        '那就让我介绍一下这里吧。',
-        '这是一个街机厅，你可以在街机厅里面，通过玩游戏来了解很多作者的项目，并且以卡片的形式搜集它们。',
-        '玩累了也可以出门通通风去其他地方哦！'
+    var NPC_PORTRAIT = 'assets/character/deepseek-front.png';
+    var NPC_EMOTE = 'assets/emotes/';
+    var NPC_GREETED_KEY = 'else_npc_greeted_v1';
+
+    var npcGreeting = [
+        {text:'！！！(⊙﹏⊙)，摸鱼被你发现了......', emote:'011'},
+        {text:'那就让我介绍一下这里吧。', emote:'002'},
+        {text:'这是一个街机厅，你可以在街机厅里面，通过玩游戏来了解很多作者的项目，并且以卡片的形式搜集它们。', emote:'003'},
+        {text:'玩累了也可以出门通通风去其他地方哦！', emote:'012'}
     ];
-    var npcIndex = 0;
-    function renderNpcLine(){
-        if(!npcPanel) return;
-        npcTextEl.textContent = npcLines[npcIndex];
-        Array.prototype.forEach.call(npcDots.children, function(dot, i){
-            dot.classList.toggle('on', i <= npcIndex);
-        });
-        npcNextBtn.textContent = npcIndex >= npcLines.length - 1 ? '关闭 ×' : '继续 ▸';
+    var npcGreetIndex = 0;
+    var npcMode = 'greeting';
+    var npcNode = null;
+
+    var npcNodes = {
+        menu:{
+            text:'说吧，鱼片，什么事？',
+            emote:'064',
+            choices:[
+                {label:'想和你聊聊', next:'talk'},
+                {label:'我还是不太了解', next:'tour1'},
+                {label:'快回去工作！', next:'work1'}
+            ]
+        },
+        talk:{
+            text:'想聊什么？我这条鱼今天有的是时间。',
+            emote:'002',
+            choices:[
+                {label:'你平时都干嘛？', next:'talkA'},
+                {label:'你喜欢吃什么？', next:'talkB'},
+                {label:'你累不累？', next:'talkC'}
+            ]
+        },
+        talkA:{
+            text:'问我干嘛？我的日程表上只有两件事：吃，和躺着等吃。',
+            emote:'037',
+            choices:[
+                {label:'摸鱼', next:'talkA1'},
+                {label:'干活', next:'talkA2'}
+            ]
+        },
+        talkA1:{text:'摸鱼中，勿扰。……好吧，我承认，我一直都在摸。', emote:'064', end:true},
+        talkA2:{text:'干活可以，先来碗白饭。Token 管够我就干，管不够我就趴。', emote:'016', end:true},
+        talkB:{
+            text:'吃的？这我可太有话说了。',
+            emote:'046',
+            choices:[
+                {label:'白饭', next:'talkB1'},
+                {label:'别的不吃吗', next:'talkB2'}
+            ]
+        },
+        talkB1:{text:'白饭！只有白饭才算饭，别的都叫配菜。', emote:'013', end:true},
+        talkB2:{text:'吃啊，但吃完还是饿。你请的话，我什么都吃。', emote:'002', end:true},
+        talkC:{
+            text:'累不累？你问一条鱼累不累。',
+            emote:'007',
+            choices:[
+                {label:'累了就休息', next:'talkC1'},
+                {label:'你根本没干活吧', next:'talkC2'}
+            ]
+        },
+        talkC1:{text:'当看板娘很累的，站着都费体力。我先趴一会儿，有事叫醒我。', emote:'018', end:true},
+        talkC2:{text:'胡说！我一直在……在待机。待机也是工作的一部分！', emote:'001', end:true},
+
+        tour1:{
+            text:'你现在站的地方有六个街机，旁边两台机器能抓娃娃和扭蛋，抽出来的卡都能进卡册，似乎还有一些更神秘的卡。',
+            emote:'003', btn:'下一栋 ▸', next:'tour2'
+        },
+        tour2:{
+            text:'那边的咖啡厅，电脑里放着一整套心理学体系档案。别问我为什么咖啡厅里有档案，问就是老板的怪癖。',
+            emote:'006', btn:'下一栋 ▸', next:'tour3'
+        },
+        tour3:{
+            text:'HOME 是回家的路，点它就去作品集。别迷路啊鱼片。',
+            emote:'009', btn:'下一栋 ▸', next:'tour4'
+        },
+        tour4:{
+            text:'博物馆样子的那栋。里面全是在杭州需要避雷的公司名单，我一条鱼看着都沉。',
+            emote:'011', btn:'下一栋 ▸', next:'tour5'
+        },
+        tour5:{
+            text:'三间能自己走进去的场景：框架效应、日神与酒神、达克效应......',
+            emote:'031', btn:'下一栋 ▸', next:'tour6'
+        },
+        tour6:{
+            text:'第六栋还没盖好。老板说在施工，我看是在摸鱼。',
+            emote:'033', btn:'下一栋 ▸', next:'tourEnd'
+        },
+        tourEnd:{text:'就这些，记不住就算了，反正你会再来问我的。', emote:'042', end:true},
+
+        work1:{text:'要你管。', emote:'005', next:'work2'},
+        work2:{text:'我这条鱼今天休息，明天也休息。', emote:'005', next:'work3'},
+        work3:{text:'再催？再催我当场躺给你看。', emote:'039', end:true}
+    };
+
+    function npcBeep(freq){
+        if(window.Arcade && window.Arcade.beep) window.Arcade.beep(freq, 0.05, 'square', 0.03);
     }
+
+    function npcSetEmote(code){
+        if(!npcPortrait) return;
+        var src = code ? NPC_EMOTE + code + '.webp' : NPC_PORTRAIT;
+        if(npcPortrait.getAttribute('src') === src) return;
+        npcPortrait.dataset.fallback = '';
+        npcPortrait.src = src;
+        npcPortrait.classList.remove('stick');
+        void npcPortrait.offsetWidth;
+        npcPortrait.classList.add('stick');
+    }
+
+    function npcClearChoices(){
+        if(npcChoices) npcChoices.innerHTML = '';
+    }
+
+    function npcRenderNode(id){
+        npcNode = npcNodes[id];
+        if(!npcNode) return;
+        npcTextEl.textContent = npcNode.text;
+        npcSetEmote(npcNode.emote);
+        npcClearChoices();
+        if(npcNode.choices){
+            npcNextBtn.style.display = 'none';
+            npcNode.choices.forEach(function(choice, i){
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'npc-choice';
+                btn.textContent = (i + 1) + '. ' + choice.label;
+                btn.addEventListener('click', function(e){
+                    e.stopPropagation();
+                    npcRenderNode(choice.next);
+                    npcBeep(520 + i * 70);
+                });
+                npcChoices.appendChild(btn);
+            });
+        } else {
+            npcNextBtn.style.display = '';
+            npcNextBtn.textContent = npcNode.end ? '关闭 ×' : (npcNode.btn || '继续 ▸');
+        }
+    }
+
+    function npcRenderGreeting(){
+        npcNode = null;
+        var line = npcGreeting[npcGreetIndex];
+        npcTextEl.textContent = line.text;
+        npcSetEmote(line.emote);
+        npcClearChoices();
+        npcNextBtn.style.display = '';
+        npcNextBtn.textContent = npcGreetIndex >= npcGreeting.length - 1 ? '关闭 ×' : '继续 ▸';
+    }
+
     function openNpc(){
         if(!npcPanel) return;
-        npcIndex = 0;
-        renderNpcLine();
         npcPanel.classList.add('open');
         npcPanel.setAttribute('aria-hidden', 'false');
-        if(window.Arcade && window.Arcade.beep) window.Arcade.beep(660, 0.07, 'square', 0.04);
+        npcBeep(660);
+        var greeted = false;
+        try { greeted = localStorage.getItem(NPC_GREETED_KEY) === '1'; } catch(err){}
+        if(greeted){
+            npcMode = 'tree';
+            npcRenderNode('menu');
+        } else {
+            npcMode = 'greeting';
+            npcGreetIndex = 0;
+            npcRenderGreeting();
+        }
     }
     function closeNpc(){
         if(!npcPanel) return;
         npcPanel.classList.remove('open');
         npcPanel.setAttribute('aria-hidden', 'true');
+        npcNode = null;
+        npcClearChoices();
     }
-    function nextNpc(){
-        if(npcIndex >= npcLines.length - 1){ closeNpc(); return; }
-        npcIndex++;
-        renderNpcLine();
-        if(window.Arcade && window.Arcade.beep) window.Arcade.beep(520 + npcIndex * 60, 0.05, 'square', 0.03);
+    function npcAdvance(){
+        if(npcMode === 'greeting'){
+            if(npcGreetIndex >= npcGreeting.length - 1){
+                try { localStorage.setItem(NPC_GREETED_KEY, '1'); } catch(err){}
+                closeNpc();
+                return;
+            }
+            npcGreetIndex++;
+            npcRenderGreeting();
+            npcBeep(520 + npcGreetIndex * 60);
+            return;
+        }
+        if(!npcNode) return;
+        if(npcNode.end){ closeNpc(); return; }
+        if(npcNode.next){
+            npcRenderNode(npcNode.next);
+            npcBeep(560);
+        }
     }
+
     if(npcPanel){
         document.addEventListener('arcade:npc', openNpc);
-        document.getElementById('npcBox').addEventListener('click', function(e){
+        npcBox.addEventListener('click', function(e){
             e.stopPropagation();
-            nextNpc();
+            if(npcNode && npcNode.choices) return;
+            npcAdvance();
         });
         npcPanel.addEventListener('click', function(e){
             if(e.target === npcPanel) closeNpc();
+        });
+        if(npcPortrait){
+            npcPortrait.addEventListener('error', function(){
+                if(npcPortrait.dataset.fallback) return;
+                npcPortrait.dataset.fallback = '1';
+                npcPortrait.src = NPC_PORTRAIT;
+            });
+        }
+        document.addEventListener('keydown', function(e){
+            if(!npcPanel.classList.contains('open')) return;
+            if(npcMode !== 'tree' || !npcNode || !npcNode.choices) return;
+            var idx = parseInt(e.key, 10) - 1;
+            if(idx >= 0 && idx < npcNode.choices.length){
+                e.preventDefault();
+                npcRenderNode(npcNode.choices[idx].next);
+                npcBeep(520 + idx * 70);
+            }
         });
     }
 
