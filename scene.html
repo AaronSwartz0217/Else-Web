@@ -4924,8 +4924,9 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
             else if(spot === 'hangzhou') window.open('https://aaronswartz0217.github.io/-/', '_blank', 'noopener');
             else if(spot === 'cinema') window.location.href = 'cinema.html';
             else if(spot === 'build'){
-                if(buildUnlocked()) window.location.href = 'site.html';
-                else flashToast();
+                var mt = document.getElementById('mapToast');
+                if(mt) mt.textContent = buildUnlocked() ? 'LOCKED · ASK DEEPSEEK' : 'COMING SOON · UNDER CONSTRUCTION';
+                flashToast();
             }
             else closeCity();
         });
@@ -5512,6 +5513,7 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
     var npcGreetIndex = 0;
     var npcMode = 'greeting';
     var npcNode = null;
+    var npcShownChoices = [];
     var npcStoryMode = false;
 
     var npcNodes = {
@@ -5522,7 +5524,7 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
                 {label:'想和你聊聊', next:'talk'},
                 {label:'我还是不太了解', next:'tour1'},
                 {label:'快回去工作！', next:'work1'},
-                {label:'去工地看看', goto:'site.html'}
+                {label:'去工地看看', goto:'site.html', requiresSite:true}
             ]
         },
         talk:{
@@ -5651,7 +5653,10 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
         npcClearChoices();
         if(npcNode.choices){
             npcNextBtn.style.display = 'none';
-            npcNode.choices.forEach(function(choice, i){
+            npcShownChoices = npcNode.choices.filter(function(c){
+                return !c.requiresSite || buildUnlocked();
+            });
+            npcShownChoices.forEach(function(choice, i){
                 var btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'npc-choice';
@@ -5734,7 +5739,7 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
         var spot = document.querySelector('[data-spot="build"]');
         if(!spot) return;
         var small = spot.querySelector('small');
-        if(buildUnlocked() && small) small.textContent = 'SITE 06 · OPEN';
+        if(buildUnlocked() && small) small.textContent = 'LOCKED · ASK DEEPSEEK';
     }
     syncBuildSpot();
     function npcAdvance(){
@@ -5785,9 +5790,9 @@ button.album-slot{font:inherit;padding:0;color:inherit;cursor:pointer;}
             if(!npcPanel.classList.contains('open')) return;
             if(npcMode !== 'tree' || !npcNode || !npcNode.choices) return;
             var idx = parseInt(e.key, 10) - 1;
-            if(idx >= 0 && idx < npcNode.choices.length){
+            if(idx >= 0 && idx < npcShownChoices.length){
                 e.preventDefault();
-                npcChoose(npcNode.choices[idx], idx);
+                npcChoose(npcShownChoices[idx], idx);
             }
         });
 
